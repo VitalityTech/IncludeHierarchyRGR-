@@ -1,0 +1,24 @@
+# Visual Studio / C++ build artifacts
+.vs/
+x64/
+Win32/
+Debug/
+Release/
+*.user
+*.suo
+*.sln.docstates
+*.opensdf
+*.sdf
+*.cachefile
+*.VC.db
+*.VC.VC.opendb
+*.obj
+*.tlog
+*.log
+*.pch
+*.pdb
+*.ilk
+*.exe
+*.idb
+*.lastbuildstate
+ipch/
