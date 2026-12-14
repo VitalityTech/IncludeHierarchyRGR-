@@ -19,6 +19,8 @@ std::vector<IncludeDirective> IncludeParser::ParseContent(const std::string& con
     std::vector<IncludeDirective> directives;
 
     bool inBlockComment = false;
+    bool inString = false;
+    bool inChar = false;
     std::string currentLine;
     int lineNumber = 1;
 
@@ -29,6 +31,8 @@ std::vector<IncludeDirective> IncludeParser::ParseContent(const std::string& con
             directives.push_back(std::move(directive));
         }
         currentLine.clear();
+        inString = false;
+        inChar = false;
         ++lineNumber;
     };
 
@@ -52,6 +56,50 @@ std::vector<IncludeDirective> IncludeParser::ParseContent(const std::string& con
             continue;
         }
 
+        if (ch == '\r')
+        {
+            continue;
+        }
+
+        if (ch == '\n')
+        {
+            flushLine();
+            continue;
+        }
+
+        if (inString || inChar)
+        {
+            currentLine.push_back(ch);
+            if (ch == '\\' && i + 1 < n && next != '\n' && next != '\r')
+            {
+                currentLine.push_back(next);
+                ++i;
+            }
+            else if (inString && ch == '"')
+            {
+                inString = false;
+            }
+            else if (inChar && ch == '\'')
+            {
+                inChar = false;
+            }
+            continue;
+        }
+
+        if (ch == '"')
+        {
+            inString = true;
+            currentLine.push_back(ch);
+            continue;
+        }
+
+        if (ch == '\'')
+        {
+            inChar = true;
+            currentLine.push_back(ch);
+            continue;
+        }
+
         if (ch == '/' && next == '*')
         {
             inBlockComment = true;
@@ -70,17 +118,6 @@ std::vector<IncludeDirective> IncludeParser::ParseContent(const std::string& con
             {
                 flushLine();
             }
-            continue;
-        }
-
-        if (ch == '\r')
-        {
-            continue;
-        }
-
-        if (ch == '\n')
-        {
-            flushLine();
             continue;
         }
 

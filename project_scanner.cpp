@@ -247,6 +247,82 @@ void ProjectScanner::DetectCyclesAndDepth(IncludeGraph& graph) const
         }
     }
 
+    // Compute exact max include depth starting from root nodes (with cycle-safe memoization)
+    std::unordered_map<std::wstring, size_t> depthMemo;
+    std::unordered_set<std::wstring> activePath;
+
+    std::function<size_t(const std::wstring&, bool&)> calcDepth =
+        [&](const std::wstring& nodeId, bool& hitActiveCycle) -> size_t {
+        auto memoIt = depthMemo.find(nodeId);
+        if (memoIt != depthMemo.end())
+        {
+            return memoIt->second;
+        }
+
+        auto node = graph.FindNode(nodeId);
+        if (!node)
+        {
+            return 0;
+        }
+
+        activePath.insert(nodeId);
+        size_t maxChild = 0;
+        bool subtreeHitCycle = false;
+
+        for (const auto& inc : node->GetIncludes())
+        {
+            if (inc.GetStatus() != ResolveStatus::Resolved)
+            {
+                continue;
+            }
+            const std::wstring& targetId = inc.GetResolvedKey();
+            if (activePath.find(targetId) != activePath.end())
+            {
+                subtreeHitCycle = true;
+                continue;
+            }
+
+            bool childHitCycle = false;
+            size_t childDepth = calcDepth(targetId, childHitCycle);
+            if (childHitCycle)
+            {
+                subtreeHitCycle = true;
+            }
+            if (childDepth > maxChild)
+            {
+                maxChild = childDepth;
+            }
+        }
+
+        activePath.erase(nodeId);
+
+        size_t result = 1 + maxChild;
+        if (!subtreeHitCycle)
+        {
+            depthMemo[nodeId] = result;
+        }
+        else
+        {
+            hitActiveCycle = true;
+        }
+        return result;
+    };
+
+    maxDepth = 0;
+    for (const auto& root : graph.GetRootNodes())
+    {
+        bool dummyCycle = false;
+        maxDepth = std::max(maxDepth, calcDepth(root->GetId(), dummyCycle));
+    }
+    for (const auto& [id, node] : graph.GetNodes())
+    {
+        if (depthMemo.find(id) == depthMemo.end())
+        {
+            bool dummyCycle = false;
+            maxDepth = std::max(maxDepth, calcDepth(id, dummyCycle));
+        }
+    }
+
     graph.GetStatsMutable().maxDepth = maxDepth;
 }
 

@@ -278,7 +278,7 @@ bool HtmlReportExporter::Export(const IncludeGraph& graph, const std::filesystem
         return { pad + col * (boxW + gapX), pad + row * (boxH + gapY) };
     };
 
-    // Draw edges first
+    // Draw edges first, terminating arrows at the target box border
     for (size_t i = 0; i < orderedNodes.size(); ++i)
     {
         auto [x1, y1] = getPos(static_cast<int>(i));
@@ -289,17 +289,32 @@ bool HtmlReportExporter::Export(const IncludeGraph& graph, const std::filesystem
                 continue;
             }
             auto it = nodeIndex.find(inc.GetResolvedKey());
-            if (it == nodeIndex.end())
+            if (it == nodeIndex.end() || it->second == static_cast<int>(i))
             {
                 continue;
             }
             auto [x2, y2] = getPos(it->second);
-            int sx = x1 + boxW / 2;
-            int sy = y1 + boxH / 2;
-            int ex = x2 + boxW / 2;
-            int ey = y2 + boxH / 2;
-            out << "<line x1=\"" << sx << "\" y1=\"" << sy << "\" x2=\"" << ex << "\" y2=\"" << ey
-                << "\" stroke=\"#475569\" stroke-width=\"1.4\" marker-end=\"url(#arrow)\" opacity=\"0.75\"/>\n";
+            double sx = x1 + boxW / 2.0;
+            double sy = y1 + boxH / 2.0;
+            double ex = x2 + boxW / 2.0;
+            double ey = y2 + boxH / 2.0;
+
+            double dx = ex - sx;
+            double dy = ey - sy;
+            double absDx = (dx < 0.0) ? -dx : dx;
+            double absDy = (dy < 0.0) ? -dy : dy;
+            double hw = boxW / 2.0 + 3.0;
+            double hh = boxH / 2.0 + 3.0;
+            double tx = (absDx > 0.001) ? (hw / absDx) : 1e9;
+            double ty = (absDy > 0.001) ? (hh / absDy) : 1e9;
+            double t = std::min(tx, ty);
+
+            int arrowX = static_cast<int>(ex - dx * t);
+            int arrowY = static_cast<int>(ey - dy * t);
+
+            out << "<line x1=\"" << static_cast<int>(sx) << "\" y1=\"" << static_cast<int>(sy)
+                << "\" x2=\"" << arrowX << "\" y2=\"" << arrowY
+                << "\" stroke=\"#64748b\" stroke-width=\"1.5\" marker-end=\"url(#arrow)\" opacity=\"0.85\"/>\n";
         }
     }
 
@@ -310,11 +325,17 @@ bool HtmlReportExporter::Export(const IncludeGraph& graph, const std::filesystem
         auto [x, y] = getPos(static_cast<int>(i));
         std::string fill = (node->GetKind() == FileKind::Source) ? "#064e3b" : "#1e3a8a";
         std::string stroke = node->HasCycle() ? "#ef4444" : "#38bdf8";
+        std::string fullLabel = WideToUtf8(node->GetId());
+        std::string shortLabel = (fullLabel.size() > 30)
+            ? ("..." + fullLabel.substr(fullLabel.size() - 27))
+            : fullLabel;
+
+        out << "<g><title>" << EscapeHtml(fullLabel) << "</title>\n";
         out << "<rect x=\"" << x << "\" y=\"" << y << "\" width=\"" << boxW << "\" height=\"" << boxH
             << "\" rx=\"6\" fill=\"" << fill << "\" stroke=\"" << stroke << "\" stroke-width=\"1.5\"/>\n";
         out << "<text x=\"" << (x + 12) << "\" y=\"" << (y + 23)
             << "\" fill=\"#f8fafc\" font-family=\"Segoe UI\" font-size=\"12\">"
-            << EscapeHtml(WideToUtf8(node->GetId())) << "</text>\n";
+            << EscapeHtml(shortLabel) << "</text></g>\n";
     }
     out << "</svg>\n</div>\n";
 
