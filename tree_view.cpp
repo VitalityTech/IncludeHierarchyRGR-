@@ -33,6 +33,20 @@ void HierarchyTreeView::SetFont(HFONT font)
     }
 }
 
+void HierarchyTreeView::Clear()
+{
+    if (!m_hwnd)
+    {
+        return;
+    }
+
+    SendMessageW(m_hwnd, WM_SETREDRAW, FALSE, 0);
+    TreeView_DeleteAllItems(m_hwnd);
+    m_itemKeys.clear();
+    SendMessageW(m_hwnd, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(m_hwnd, nullptr, TRUE);
+}
+
 void HierarchyTreeView::Populate(const IncludeGraph& graph, bool showSystem, bool cyclesOnly)
 {
     if (!m_hwnd)

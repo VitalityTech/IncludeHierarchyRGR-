@@ -9,6 +9,7 @@ BEGIN
     BEGIN
         MENUITEM "&Обрати папку проєкту...\tCtrl+O", IDM_OPEN_FOLDER
         MENUITEM "&Аналізувати\tF5",                  IDM_ANALYZE
+        MENUITEM "О&чистити",                         IDM_CLEAR
         MENUITEM SEPARATOR
         MENUITEM "Експорт у &текстове дерево (.txt)...", IDM_EXPORT_TXT
         MENUITEM "Експорт у &Graphviz (.dot)...",        IDM_EXPORT_DOT

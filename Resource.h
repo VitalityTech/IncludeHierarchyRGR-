@@ -12,6 +12,7 @@
 #define IDM_EXPORT_HTML         110
 #define IDM_EXPAND_ALL          111
 #define IDM_COLLAPSE_ALL        112
+#define IDM_CLEAR               113
 
 #define IDC_EDIT_PATH           201
 #define IDC_BTN_BROWSE          202
@@ -24,5 +25,6 @@
 #define IDC_TREE_HIERARCHY      209
 #define IDC_EDIT_DETAILS        210
 #define IDC_STATUS_BAR          211
+#define IDC_BTN_CLEAR           212
 
 #define IDC_STATIC              -1

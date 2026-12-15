@@ -142,6 +142,11 @@ void MainWindow::OnCreate()
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
         0, 0, 110, 28, m_hwnd, reinterpret_cast<HMENU>(IDC_BTN_ANALYZE), m_hInstance, nullptr);
 
+    m_btnClear = CreateWindowExW(
+        0, L"BUTTON", L"Очистити",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
+        0, 0, 95, 28, m_hwnd, reinterpret_cast<HMENU>(IDC_BTN_CLEAR), m_hInstance, nullptr);
+
     m_chkSystem = CreateWindowExW(
         0, L"BUTTON", L"Показувати системні <...>",
         WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
@@ -181,7 +186,7 @@ void MainWindow::OnCreate()
         0, 0, 0, 0, m_hwnd, reinterpret_cast<HMENU>(IDC_STATUS_BAR), m_hInstance, nullptr);
 
     HWND controls[] = {
-        m_editPath, m_btnBrowse, m_btnAnalyze,
+        m_editPath, m_btnBrowse, m_btnAnalyze, m_btnClear,
         m_chkSystem, m_chkCycles, m_btnExpand, m_btnCollapse, m_btnHtml, m_statusBar
     };
     for (HWND ctrl : controls)
@@ -191,11 +196,7 @@ void MainWindow::OnCreate()
     m_treeView.SetFont(m_uiFont);
     SendMessageW(m_editDetails, WM_SETFONT, reinterpret_cast<WPARAM>(m_monoFont), TRUE);
 
-    SetWindowTextW(
-        m_editDetails,
-        L"Оберіть папку стороннього C++ проєкту та натисніть «Аналізувати».\r\n\r\n"
-        L"Програма побудує дерево #include-ієрархії файлів, визначить циклічні\r\n"
-        L"залежності та дозволить експортувати результат у TXT, DOT або HTML/SVG.");
+    ShowWelcomeInDetails();
 
     UpdateStatusBar(L"Готово до роботи. Оберіть папку C++ проєкту.");
 }
@@ -215,13 +216,15 @@ void MainWindow::OnSize(int width, int height)
         statusH = sr.bottom - sr.top;
     }
 
+    int btnClearW = 95;
     int btnAnalyzeW = 115;
     int btnBrowseW = 130;
-    int editW = std::max(120, width - margin * 4 - btnBrowseW - btnAnalyzeW);
+    int editW = std::max(120, width - margin * 5 - btnBrowseW - btnAnalyzeW - btnClearW);
 
     MoveWindow(m_editPath, margin, row1Y, editW, 26, TRUE);
     MoveWindow(m_btnBrowse, margin * 2 + editW, row1Y - 1, btnBrowseW, 28, TRUE);
     MoveWindow(m_btnAnalyze, margin * 3 + editW + btnBrowseW, row1Y - 1, btnAnalyzeW, 28, TRUE);
+    MoveWindow(m_btnClear, margin * 4 + editW + btnBrowseW + btnAnalyzeW, row1Y - 1, btnClearW, 28, TRUE);
 
     MoveWindow(m_chkSystem, margin, row2Y, 210, 24, TRUE);
     MoveWindow(m_chkCycles, margin + 215, row2Y, 185, 24, TRUE);
@@ -250,6 +253,11 @@ void MainWindow::OnCommand(WORD id)
     case IDM_ANALYZE:
     case IDC_BTN_ANALYZE:
         AnalyzeProject();
+        break;
+
+    case IDM_CLEAR:
+    case IDC_BTN_CLEAR:
+        ClearProject();
         break;
 
     case IDC_CHK_SYSTEM:
@@ -297,6 +305,11 @@ void MainWindow::OnTreeSelectionChanged(LPNMTREEVIEWW info)
 {
     if (!info)
     {
+        return;
+    }
+    if (m_graph.GetNodes().empty() && m_graph.GetRootDirectory().empty())
+    {
+        ShowWelcomeInDetails();
         return;
     }
     std::wstring key = m_treeView.GetNodeKeyFromItem(info->itemNew.hItem);
@@ -366,9 +379,27 @@ void MainWindow::AnalyzeProject()
     UpdateStatusBar(status.str());
 }
 
+void MainWindow::ClearProject()
+{
+    m_graph.Clear();
+    m_treeView.Clear();
+    SetWindowTextW(m_editPath, L"");
+    ShowWelcomeInDetails();
+    UpdateStatusBar(L"Очищено. Оберіть папку C++ проєкту.");
+}
+
 void MainWindow::RefreshTree()
 {
     m_treeView.Populate(m_graph, ShowSystemIncludes(), ShowCyclesOnly());
+}
+
+void MainWindow::ShowWelcomeInDetails()
+{
+    SetWindowTextW(
+        m_editDetails,
+        L"Оберіть папку стороннього C++ проєкту та натисніть «Аналізувати».\r\n\r\n"
+        L"Програма побудує дерево #include-ієрархії файлів, визначить циклічні\r\n"
+        L"залежності та дозволить експортувати результат у TXT, DOT або HTML/SVG.");
 }
 
 void MainWindow::ShowSummaryInDetails()

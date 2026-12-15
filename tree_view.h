@@ -15,6 +15,7 @@ public:
     void SetFont(HFONT font);
 
     void Populate(const IncludeGraph& graph, bool showSystem, bool cyclesOnly);
+    void Clear();
     void ExpandAll();
     void CollapseAll();
 

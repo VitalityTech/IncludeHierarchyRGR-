@@ -30,7 +30,9 @@ private:
 
     void BrowseFolder();
     void AnalyzeProject();
+    void ClearProject();
     void RefreshTree();
+    void ShowWelcomeInDetails();
     void ShowSummaryInDetails();
     void ShowNodeDetails(const std::wstring& nodeKey);
     void ExportWithDialog(const IHierarchyExporter& exporter, const wchar_t* filter, const wchar_t* defaultExt);
@@ -45,6 +47,7 @@ private:
     HWND m_editPath = nullptr;
     HWND m_btnBrowse = nullptr;
     HWND m_btnAnalyze = nullptr;
+    HWND m_btnClear = nullptr;
     HWND m_chkSystem = nullptr;
     HWND m_chkCycles = nullptr;
     HWND m_btnExpand = nullptr;
